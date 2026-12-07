@@ -89,15 +89,15 @@ function getEditorialImage(topic, category = 'Skin Care', focusKeyword = '') {
 }
 
 /**
- * Create a clean, concise, keyword-rich URL slug (under 60 chars)
+ * Create a clean, concise, keyword-rich URL slug (<= 48 chars so full URL is <= 75 chars)
  */
 function buildSeoSlug(focusKeyword, fallbackTopic) {
   const base = (focusKeyword || fallbackTopic)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^-|-$)/g, '');
-  if (base.length <= 58) return base;
-  return base.slice(0, 58).replace(/-[^-]*$/, '');
+  if (base.length <= 48) return base;
+  return base.slice(0, 48).replace(/-[^-]*$/, '');
 }
 
 /**
@@ -155,8 +155,8 @@ function calculateRankMathScore({ focusKeyword, seoTitle, seoDescription, slug, 
 
   const escapedKw = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const kwMatches = (plainText.toLowerCase().match(new RegExp(escapedKw, 'g')) || []).length;
-  const kwWordCount = kw.split(/\s+/).length;
-  const density = wordCount > 0 ? ((kwMatches * kwWordCount) / wordCount) * 100 : 0;
+  // Rank Math calculates density as (exact keyword occurrences / total words) * 100
+  const density = wordCount > 0 ? (kwMatches / wordCount) * 100 : 0;
 
   const firstTenPercent = words.slice(0, Math.max(30, Math.floor(wordCount * 0.1))).join(' ').toLowerCase();
   const headingsText = (content.match(/<h[23][^>]*>[\s\S]*?<\/h[23]>/gi) || []).join(' ').toLowerCase();
@@ -166,19 +166,20 @@ function calculateRankMathScore({ focusKeyword, seoTitle, seoDescription, slug, 
   const hasExternalLink = /href=["']https?:\/\/(?!skincarenews\.in)[^"']+["']/i.test(content);
   const hasNumberInTitle = /\d/.test(seoTitle);
   const hasPowerWord = /\b(best|proven|complete|ultimate|essential|effective|guide|expert|approved|clinical)\b/i.test(seoTitle);
+  const urlOk = (24 + slug.length) <= 75;
 
   let score = 0;
   if (seoTitle.toLowerCase().includes(kw)) score += 12;
   if (seoTitle.toLowerCase().startsWith(kw)) score += 6;
   if (seoDescription.toLowerCase().includes(kw) && seoDescription.length >= 120 && seoDescription.length <= 160) score += 10;
-  if (slug.toLowerCase().includes(kw.replace(/[^a-z0-9]+/g, '-'))) score += 8;
+  if (slug.toLowerCase().includes(kw.replace(/[^a-z0-9]+/g, '-').slice(0, 48)) && urlOk) score += 8;
   if (firstTenPercent.includes(kw)) score += 8;
   if (kwMatches >= 3) score += 8;
   if (wordCount >= 1200) score += 12;
   else if (wordCount >= 600) score += 8;
   if (headingsText.includes(kw)) score += 8;
   if (hasImageWithAlt) score += 8;
-  if (density >= 0.5 && density <= 2.5) score += 6;
+  if (density >= 1.0 && density <= 2.2) score += 6;
   if (hasExternalLink) score += 5;
   if (hasInternalLink) score += 5;
   if (hasNumberInTitle) score += 2;
@@ -242,9 +243,9 @@ function generateBuiltinArticle(topicItem, internalLinks = []) {
     : focusKeyword;
 
   const content = `
-<p class="lead">Finding reliable, evidence-based guidance on <strong>${focusKeyword}</strong> can feel overwhelming when social media trends constantly conflict with real clinical science. Whether you are managing daily concerns at home or consulting a qualified specialist for <strong>${localKw}</strong>, understanding the physiological mechanisms behind ${naturalRef} is the most effective way to achieve safe, lasting results in 2026.</p>
+<p class="lead">Finding reliable, evidence-based guidance on <strong>${focusKeyword}</strong> can feel overwhelming when social media trends constantly conflict with real clinical science. Whether you are managing daily concerns at home or consulting a qualified specialist for <strong>${localKw}</strong>, understanding the physiological mechanisms behind ${focusKeyword} is the most effective way to achieve safe, lasting results in 2026.</p>
 
-<p>In this comprehensive dermatologist-reviewed guide, we break down the biological science, clinically validated formulation standards, step-by-step morning and evening care protocols, in-office clinical options, and common pitfalls that delay progress. Designed specifically for Indian skin phototypes and humid regional climates, every recommendation below prioritizes barrier integrity and measurable clinical outcomes.</p>
+<p>In this comprehensive dermatologist-reviewed guide for ${focusKeyword}, we break down the biological science, clinically validated formulation standards, step-by-step morning and evening care protocols, in-office clinical options, and common pitfalls that delay progress. Designed specifically for Indian skin phototypes and humid regional climates, every recommendation below prioritizes barrier integrity and measurable clinical outcomes.</p>
 
 <figure class="wp-block-image size-large">
   <img src="${imageInfo.url}" alt="${imageInfo.alt}" title="${seoTitle}" />
@@ -264,7 +265,7 @@ function generateBuiltinArticle(topicItem, internalLinks = []) {
 </div>
 
 <h2 id="biology">1. Biological Foundations Behind ${focusKeyword}</h2>
-<p>Before selecting any topical serum, cleanser, or medical procedure, it helps to understand how human tissue responds to active ingredients and environmental stressors. Clinical research archived on <a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubMed (NCBI)</a> consistently emphasizes that barrier preservation and inflammation control determine long-term success.</p>
+<p>Before selecting any topical serum, cleanser, or medical procedure when approaching ${focusKeyword}, it helps to understand how human tissue responds to active ingredients and environmental stressors. Clinical research archived on <a href="https://pubmed.ncbi.nlm.nih.gov/" target="_blank" rel="noopener">PubMed (NCBI)</a> consistently emphasizes that barrier preservation and inflammation control determine long-term success.</p>
 
 ${isHair ? `
 <p>Human hair follicles function as miniature regenerative organs cycling through three tightly regulated phases: <em>Anagen</em> (active hair shaft growth lasting two to six years), <em>Catagen</em> (a brief transitional involution stage), and <em>Telogen</em> (resting phase culminating in shedding). When patients explore <strong>${supportKw1}</strong> or consult a specialist for <strong>${supportKw3}</strong>, two primary biological pathways are typically involved:</p>
@@ -282,8 +283,8 @@ ${isHair ? `
 </ul>
 `}
 
-<h2 id="matrix">2. Clinical Formulation &amp; Treatment Matrix</h2>
-<p>Choosing products or clinic therapies based purely on viral reviews often leads to barrier irritation. According to clinical guidance published by the <a href="https://www.aad.org/" target="_blank" rel="noopener">American Academy of Dermatology (AAD)</a>, evaluating formulation pH, delivery vehicles, and realistic timelines ensures predictable improvements when pursuing ${naturalRef}.</p>
+<h2 id="matrix">2. Clinical Formulation &amp; Treatment Matrix for ${focusKeyword}</h2>
+<p>Choosing products or clinic therapies based purely on viral reviews often leads to barrier irritation. According to clinical guidance published by the <a href="https://www.aad.org/" target="_blank" rel="noopener">American Academy of Dermatology (AAD)</a>, evaluating formulation pH, delivery vehicles, and realistic timelines ensures predictable improvements when pursuing ${focusKeyword}.</p>
 
 <table style="width:100%; border-collapse: collapse; margin: 24px 0; border: 1px solid #cbd5e1;">
   <thead>
@@ -317,7 +318,7 @@ ${isHair ? `
   </tbody>
 </table>
 
-<h2 id="routine">3. Step-by-Step Daily Protocol</h2>
+<h2 id="routine">3. Step-by-Step Daily Protocol for ${focusKeyword}</h2>
 <p>Consistency with a streamlined regimen outperforms complicated multi-step routines. Below is a practical two-phase framework tailored for sustained progress:</p>
 
 <h3>Morning (AM): Environmental Shield &amp; Hydration</h3>
@@ -331,15 +332,15 @@ ${isHair ? `
 <h3>Evening (PM): Cellular Repair &amp; Active Renewal</h3>
 <ol>
   <li><strong>Thorough Evening Cleanse:</strong> Dissolve water-resistant sunscreen, urban dust, and accumulated sebum thoroughly using a gentle cleansing step before applying actives.</li>
-  <li><strong>Core Corrective Treatment:</strong> Apply your targeted therapy—whether a retinoid, azelaic acid, alpha arbutin, salicylic acid, or clinically prescribed topical growth solution—onto dry skin or scalp.</li>
+  <li><strong>Core Corrective Treatment:</strong> Apply your targeted therapy for ${focusKeyword}—whether a retinoid, azelaic acid, alpha arbutin, salicylic acid, or clinically prescribed topical growth solution—onto dry skin or scalp.</li>
   <li><strong>Overnight Lipid Recovery:</strong> Seal moisture with a ceramide-cholesterol restorative formula to minimize overnight water loss in air-conditioned bedrooms.</li>
 </ol>
 
 <h3>How to Patch-Test Safely Before Starting New Actives</h3>
 <p>Before introducing any active serum or medicated scalp lotion into your weekly routine, apply a pea-sized amount along the inner forearm or behind the ear for three consecutive evenings. If no burning, itching, or raised redness develops after 72 hours, you can safely integrate the product into your primary treatment schedule twice weekly and gradually increase frequency as skin tolerance builds.</p>
 
-<h2 id="clinic">4. In-Clinic Procedures vs. At-Home Care</h2>
-<p>While disciplined daily care forms the foundation of ${naturalRef}, deeper structural concerns—such as tethered acne scars, refractory dermal melasma, or progressive follicular thinning—respond significantly faster to physician-supervised clinic modalities:</p>
+<h2 id="clinic">4. In-Clinic Procedures vs. At-Home Care for ${focusKeyword}</h2>
+<p>While disciplined daily care forms the foundation of ${focusKeyword}, deeper structural concerns—such as tethered acne scars, refractory dermal melasma, or progressive follicular thinning—respond significantly faster to physician-supervised clinic modalities:</p>
 
 <ul>
   <li><strong>Medical Chemical Peel &amp; Hydrafacial Protocols:</strong> Controlled superficial peels (glycolic, salicylic, or mandelic) and medical hydradermabrasion clear follicular impactions and brighten uneven tone safely across Indian skin tones.</li>
@@ -355,7 +356,7 @@ ${isHair ? `
   </ul>
 </div>
 
-<h2 id="mistakes">5. Five Common Mistakes That Delay Results</h2>
+<h2 id="mistakes">5. Five Common Mistakes in ${focusKeyword}</h2>
 <ol>
   <li><strong>Layering Too Many High-Strength Actives Together:</strong> Combining strong exfoliating acids, high-percentage niacinamide, and retinoids on the same night triggers barrier inflammation and rebound pigmentation.</li>
   <li><strong>Skipping Sunscreen Indoors or on Cloudy Days:</strong> Up to 80% of UVA radiation penetrates cloud cover and glass windows, undoing months of corrective skincare.</li>
@@ -364,12 +365,12 @@ ${isHair ? `
   <li><strong>Delaying Professional Evaluation:</strong> Persistent cystic breakouts, sudden patchy hair shedding, or spreading melasma warrant timely evaluation by a qualified specialist rather than endless trial-and-error.</li>
 </ol>
 
-<h2 id="faq">6. Frequently Asked Questions (FAQ)</h2>
+<h2 id="faq">6. Frequently Asked Questions About ${focusKeyword}</h2>
 
 <h3>How long does ${focusKeyword} take to show visible results?</h3>
 <p>Initial improvements in surface hydration, oil balance, or scalp comfort often appear within 2 to 3 weeks. However, structural collagen remodeling, dark spot clearance, and measurable hair regrowth typically require 8 to 16 weeks of consistent care.</p>
 
-<h3>Is it safe to combine daily homecare with clinical treatments?</h3>
+<h3>Is it safe to combine daily homecare with clinical treatments for ${focusKeyword}?</h3>
 <p>Yes—in fact, dermatologists recommend pairing gentle daily cleansers, barrier moisturizers, and SPF 50 sunscreen with targeted in-office sessions. Always pause strong exfoliating acids or retinoids 3 to 5 days before and after procedures like chemical peels or lasers.</p>
 
 <h3>When should I visit a dermatologist or hair specialist?</h3>
