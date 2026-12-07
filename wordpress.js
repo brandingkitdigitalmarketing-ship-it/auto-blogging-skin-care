@@ -407,14 +407,45 @@ class WordPressClient {
       }
     }
 
+    // Immediately notify IndexNow when published live
+    let indexNowSubmitted = false;
+    if (createdPost.status === 'publish' && createdPost.link) {
+      indexNowSubmitted = await this.submitToIndexNow([createdPost.link]);
+    }
+
     return {
       id: createdPost.id,
       title: this.decodeHtmlEntities(createdPost.title?.rendered || title),
       link: createdPost.link,
       status: createdPost.status,
       featuredMediaId: uploadedMedia ? uploadedMedia.id : 0,
-      rankMathApplied
+      rankMathApplied,
+      indexNowSubmitted
     };
+  }
+
+  /**
+   * Submit newly published URLs to IndexNow (Bing/Yandex/Rank Math Instant Indexing)
+   */
+  async submitToIndexNow(urls = [], apiKey = '81f4a15e324847c6ad753475a75152c3') {
+    if (!urls.length || !apiKey) return false;
+    try {
+      const host = new URL(this.siteUrl).host;
+      const res = await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          host,
+          key: apiKey,
+          keyLocation: `${this.siteUrl}/${apiKey}.txt`,
+          urlList: urls
+        })
+      });
+      return res.status === 200 || res.status === 202;
+    } catch (e) {
+      console.warn('IndexNow submission warning:', e.message);
+      return false;
+    }
   }
 }
 
