@@ -284,12 +284,6 @@ class WordPressClient {
     } else {
       meta.rank_math_robots = ['index'];
     }
-    if (seo.richSnippet) {
-      meta.rank_math_rich_snippet = seo.richSnippet;
-    }
-    if (seo.articleType) {
-      meta.rank_math_snippet_article_type = seo.articleType;
-    }
     if (typeof seo.seoScore === 'number') {
       meta.rank_math_seo_score = seo.seoScore;
     }
