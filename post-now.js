@@ -1,6 +1,6 @@
 /**
  * Post-Now Script
- * Publishes 1 article to WordPress immediately
+ * Generates a 1,250+ word SEO-optimized article, publishes immediately, and configures Rank Math SEO
  */
 
 const fs = require('fs');
@@ -42,60 +42,55 @@ function pickNextTopic(history) {
     return unposted[0];
   }
 
-  // All topics posted once! Pick the oldest one to update or loop
   console.log('All curated topics have been published once! Looping through queue...');
   return allTopics[Math.floor(Math.random() * allTopics.length)];
 }
 
 async function run() {
   console.log('==================================================');
-  console.log('   WordPress Skincare Auto-Blogger Engine');
+  console.log('   WordPress Skincare Auto-Blogger + Rank Math SEO');
   console.log('==================================================\n');
 
   const config = loadConfig();
 
-  // Validate WordPress config
   if (!config.wordpress.siteUrl || config.wordpress.siteUrl.includes('your-wordpress-site.com')) {
     console.error('❌ ERROR: Please configure your WordPress siteUrl in config.json before publishing.');
-    console.error('   Current URL:', config.wordpress.siteUrl);
     process.exit(1);
   }
 
-  if (!config.wordpress.applicationPassword || config.wordpress.applicationPassword.includes('xxxx')) {
-    console.error('❌ ERROR: Please provide your WordPress applicationPassword in config.json.');
-    process.exit(1);
-  }
-
-  const wpClient = new WordPressClient(config.wordpress);
-
-  // 1. Verify connection
+  // 1. Connect to WordPress
   console.log(`Connecting to WordPress: ${config.wordpress.siteUrl}...`);
+  const wpClient = new WordPressClient(config.wordpress);
   const connCheck = await wpClient.testConnection();
+
   if (!connCheck.success) {
-    console.error(`❌ Authentication Failed: ${connCheck.message}`);
-    console.error('\nTips to fix:');
-    console.error('1. Make sure the siteUrl is correct (e.g. https://example.com).');
-    console.error('2. Go to WordPress Admin -> Users -> Profile -> Application Passwords.');
-    console.error('3. Create a new Application Password and copy it to config.json.');
+    console.error('❌ Connection failed:', connCheck.message);
     process.exit(1);
   }
 
   console.log(`✅ Connected successfully as "${connCheck.user.name}" (${connCheck.user.username})!\n`);
 
-  // 2. Select next topic
+  // 2. Fetch existing published posts for automatic internal linking
+  const recentPosts = await wpClient.getRecentPublishedPosts(8);
+
+  // 3. Select next topic
   const history = loadHistory();
   const topicItem = pickNextTopic(history);
   console.log(`Selected Topic: "${topicItem.topic}" [${topicItem.category}]`);
 
-  // 3. Generate content
-  console.log('Generating clinical article & SEO metadata...');
-  const article = await generateArticle(topicItem, config.ai);
+  // 4. Generate SEO-optimized content + Rank Math metadata
+  console.log('Generating clinical article & Rank Math SEO metadata...');
+  const article = await generateArticle(topicItem, config.ai, recentPosts);
   console.log(`✅ Generated: "${article.title}"`);
-  console.log(`   Word count: ~${article.content.split(/\s+/).length} words`);
+  console.log(`   Word count:     ~${article.seo.metrics.wordCount} words`);
+  console.log(`   Focus Keyword:  ${article.seo.focusKeywords[0]}`);
+  console.log(`   SEO Title:      ${article.seo.seoTitle} (${article.seo.seoTitle.length} chars)`);
+  console.log(`   Meta Desc:      ${article.seo.seoDescription.length} chars`);
+  console.log(`   Rank Math Score: ${article.seo.seoScore}/100 (Density: ${article.seo.metrics.density}%)`);
 
-  // 4. Publish to WordPress
-  const postStatus = config.wordpress.postStatus || 'draft';
-  console.log(`Publishing to WordPress as [${postStatus.toUpperCase()}]...`);
+  // 5. Publish immediately to WordPress + push Rank Math metadata
+  const postStatus = config.wordpress.postStatus || 'publish';
+  console.log(`\nPublishing to WordPress as [${postStatus.toUpperCase()}]...`);
 
   const result = await wpClient.createPost({
     title: article.title,
@@ -106,22 +101,26 @@ async function run() {
     status: postStatus,
     imageUrl: config.publishing?.uploadFeaturedImage !== false ? article.imageUrl : null,
     imageAlt: article.imageAlt,
-    slug: article.slug
+    slug: article.slug,
+    seo: article.seo
   });
 
   console.log('\n==================================================');
-  console.log('🎉 POST SUCCESSFULLY CREATED IN WORDPRESS!');
+  console.log('🎉 POST PUBLISHED & RANK MATH SEO CONFIGURED!');
   console.log('==================================================');
-  console.log(`ID:     ${result.id}`);
-  console.log(`Title:  ${result.title}`);
-  console.log(`Status: ${result.status}`);
-  console.log(`Link:   ${result.link}`);
+  console.log(`ID:              ${result.id}`);
+  console.log(`Title:           ${result.title}`);
+  console.log(`Status:          ${result.status}`);
+  console.log(`Rank Math Meta:  ${result.rankMathApplied ? 'Applied ✅' : 'Warning ⚠️'}`);
+  console.log(`SEO Score:       ${article.seo.seoScore}/100`);
+  console.log(`Link:            ${result.link}`);
   console.log('==================================================\n');
 
-  // Record to history
   history.push({
     id: result.id,
     topic: topicItem.topic,
+    focusKeyword: article.seo.focusKeywords[0],
+    seoScore: article.seo.seoScore,
     title: result.title,
     link: result.link,
     status: result.status,
