@@ -173,32 +173,61 @@ class WordPressClient {
   }
 
   /**
-   * Upload an image from external URL to WordPress Media Library with SEO filename & alt text
+   * Upload an image from a local file path or external URL to WordPress Media Library
    */
-  async uploadFeaturedImage(imageUrl, title, altText, slugHint = 'skincare') {
-    if (!imageUrl) return null;
+  async uploadFeaturedImage(imageSource, title, altText, slugHint = 'skincare') {
+    if (!imageSource) return null;
     try {
-      console.log(`Downloading featured image from ${imageUrl}...`);
-      const imgRes = await fetch(imageUrl);
-      if (!imgRes.ok) {
-        console.warn(`Image fetch failed (${imgRes.status}) for ${imageUrl}`);
-        return null;
+      const fs = require('fs');
+      const path = require('path');
+      let buffer;
+      let contentType = 'image/jpeg';
+      let ext = 'jpg';
+
+      if (!/^https?:\/\//i.test(imageSource) && fs.existsSync(imageSource)) {
+        console.log(`Uploading local bespoke image ${path.basename(imageSource)}...`);
+        buffer = fs.readFileSync(imageSource);
+        const lowerExt = path.extname(imageSource).toLowerCase();
+        if (lowerExt === '.png') {
+          contentType = 'image/png';
+          ext = 'png';
+        } else if (lowerExt === '.webp') {
+          contentType = 'image/webp';
+          ext = 'webp';
+        }
+      } else {
+        console.log(`Downloading image from ${imageSource}...`);
+        const imgRes = await fetch(imageSource, {
+          headers: { 'User-Agent': 'SkinCareNewsBot/1.0' }
+        });
+        if (!imgRes.ok) {
+          console.warn(`Image fetch failed (${imgRes.status}) for ${imageSource}`);
+          return null;
+        }
+        const headerCt = (imgRes.headers.get('content-type') || '').toLowerCase();
+        if (headerCt.includes('webp')) {
+          contentType = 'image/webp';
+          ext = 'webp';
+        } else if (headerCt.includes('png')) {
+          contentType = 'image/png';
+          ext = 'png';
+        }
+        const arrayBuffer = await imgRes.arrayBuffer();
+        buffer = Buffer.from(arrayBuffer);
       }
 
-      const arrayBuffer = await imgRes.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
       const safeSlug = String(slugHint || 'skincare')
         .toLowerCase()
         .replace(/[^a-z0-9-]+/g, '-')
         .replace(/(^-|-$)/g, '')
         .slice(0, 60);
-      const filename = `${safeSlug}-${Date.now()}.jpg`;
+      const filename = `${safeSlug}-${Date.now()}.${ext}`;
 
       const uploadUrl = `${this.siteUrl}/wp-json/wp/v2/media`;
       const uploadRes = await fetch(uploadUrl, {
         method: 'POST',
         headers: this.getHeaders({
-          'Content-Type': 'image/jpeg',
+          'Content-Type': contentType,
           'Content-Disposition': `attachment; filename="${filename}"`
         }),
         body: buffer
@@ -226,7 +255,7 @@ class WordPressClient {
         });
         return {
           id: media.id,
-          sourceUrl: media.source_url || imageUrl
+          sourceUrl: media.source_url || imageSource
         };
       }
     } catch (err) {

@@ -70,17 +70,22 @@ async function run() {
 
   console.log(`✅ Connected successfully as "${connCheck.user.name}" (${connCheck.user.username})!\n`);
 
-  // 2. Fetch existing published posts for automatic internal linking
-  const recentPosts = await wpClient.getRecentPublishedPosts(8);
+  // 2. Fetch existing published posts & used media to keep images and internal links unique
+  const recentPosts = await wpClient.getRecentPublishedPosts(12);
+  const wpMediaUrls = await wpClient.getUsedMediaIdentifiers(100);
 
   // 3. Select next topic
   const history = loadHistory();
+  const usedImages = [
+    ...history.map(h => h.imageUrl).filter(Boolean),
+    ...wpMediaUrls
+  ];
   const topicItem = pickNextTopic(history);
   console.log(`Selected Topic: "${topicItem.topic}" [${topicItem.category}]`);
 
   // 4. Generate SEO-optimized content + Rank Math metadata
   console.log('Generating clinical article & Rank Math SEO metadata...');
-  const article = await generateArticle(topicItem, config.ai, recentPosts);
+  const article = await generateArticle(topicItem, config.ai, recentPosts, usedImages);
   console.log(`✅ Generated: "${article.title}"`);
   console.log(`   Word count:     ~${article.seo.metrics.wordCount} words`);
   console.log(`   Focus Keyword:  ${article.seo.focusKeywords[0]}`);
@@ -119,7 +124,9 @@ async function run() {
   history.push({
     id: result.id,
     topic: topicItem.topic,
+    category: article.category,
     focusKeyword: article.seo.focusKeywords[0],
+    imageUrl: article.imageUrl,
     seoScore: article.seo.seoScore,
     title: result.title,
     link: result.link,

@@ -7,6 +7,30 @@
 const VERIFIED_IMAGES = {
   hair: [
     {
+      url: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZnJlZXJhbmdlcGV4ZWxzMDA0NzItaW1hZ2Uta3d2eWhtajQuanBn.jpg',
+      altSuffix: 'dermatological scalp examination and hair loss checkup'
+    },
+    {
+      url: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL2JzMTA3OS1pbWFnZS1rd3Z4NTh0eC5qcGc.jpg',
+      altSuffix: 'healthy dense hair care and scalp nourishment routine'
+    },
+    {
+      url: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9zdGF0aWMvaW1hZ2Uvd2Vic2l0ZS8yMDIyLTA0L2xyL3B4NTc5MzAzLWltYWdlLWt3dnZiaHk1LmpwZw.jpg',
+      altSuffix: 'trichology clinical consultation and hair restoration guide'
+    },
+    {
+      url: 'https://images.rawpixel.com/editor_1024/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvZmw1MDE1NDQ2OTY3LWltYWdlLWt3a2Zud2l4LmpwZw.jpg',
+      altSuffix: 'hair volume renewal and protective scalp serum care'
+    },
+    {
+      url: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA0L2JzMjI2LWltYWdlLmpwZw.jpg',
+      altSuffix: 'qualified hair specialist doctor and diagnostic trichoscopy'
+    },
+    {
+      url: 'https://images.rawpixel.com/editor_1024/cHJpdmF0ZS9sci9pbWFnZXMvd2Vic2l0ZS8yMDIzLTA0L2JzMjM4LWltYWdlLmpwZw.jpg',
+      altSuffix: 'balanced scalp microbiome and hair shaft protection'
+    },
+    {
       url: 'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=1200',
       altSuffix: 'trichology scalp serum and follicular nourishment guide'
     },
@@ -51,35 +75,57 @@ const VERIFIED_IMAGES = {
       altSuffix: 'evidence-based daily skin care regimen and dermatology guide'
     },
     {
-      url: 'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&q=80&w=1200',
-      altSuffix: 'clinical active serum formulation for healthy Indian skin'
+      url: 'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&q=80&w=1200',
+      altSuffix: 'clinical active serum bottle for healthy Indian skin'
+    },
+    {
+      url: 'https://images.unsplash.com/photo-1576426863848-c21f53c60b19?auto=format&fit=crop&q=80&w=1200',
+      altSuffix: 'dermatologist recommended gentle facial cleanser and routine'
     }
   ]
 };
 
-function pickFrom(arr, seedStr = '') {
+function normalizeImgKey(url = '') {
+  return String(url).split('?')[0].toLowerCase().trim();
+}
+
+function pickFrom(arr, seedStr = '', usedImages = []) {
+  const usedSet = new Set((usedImages || []).map(normalizeImgKey).filter(Boolean));
+  const fresh = arr.filter(item => !usedSet.has(normalizeImgKey(item.url)));
+  const pool = fresh.length > 0 ? fresh : arr;
   let hash = 0;
   for (let i = 0; i < seedStr.length; i++) {
     hash = (hash * 31 + seedStr.charCodeAt(i)) >>> 0;
   }
-  return arr[hash % arr.length];
+  return pool[hash % pool.length];
 }
 
-function getEditorialImage(topic, category = 'Skin Care', focusKeyword = '') {
+function getEditorialImage(topic, category = 'Skin Care', focusKeyword = '', usedImages = []) {
   const lower = `${topic} ${category}`.toLowerCase();
+  const catLower = String(category).toLowerCase();
   const kwPrefix = focusKeyword || topic;
 
   let chosen;
-  if (lower.includes('hair') || lower.includes('scalp') || lower.includes('minoxidil') || lower.includes('follicle') || lower.includes('transplant') || lower.includes('baldness') || lower.includes('dandruff') || lower.includes('prp')) {
-    chosen = pickFrom(VERIFIED_IMAGES.hair, topic);
-  } else if (lower.includes('sunscreen') || lower.includes('spf') || lower.includes('uv') || lower.includes('filter')) {
-    chosen = pickFrom(VERIFIED_IMAGES.sunscreen, topic);
-  } else if (lower.includes('retinol') || lower.includes('retinal') || lower.includes('pigmentation') || lower.includes('melasma') || lower.includes('dark spot') || lower.includes('lipid') || lower.includes('ceramide')) {
-    chosen = pickFrom(VERIFIED_IMAGES.retinoidPigment, topic);
-  } else if (lower.includes('acne') || lower.includes('pimple') || lower.includes('peel') || lower.includes('hydrafacial') || lower.includes('laser') || lower.includes('microneedling') || lower.includes('exosome') || lower.includes('clinic')) {
-    chosen = pickFrom(VERIFIED_IMAGES.clinicAcne, topic);
+  if (catLower.includes('hair') || lower.includes('hair') || lower.includes('scalp') || lower.includes('minoxidil') || lower.includes('follicle') || lower.includes('transplant') || lower.includes('baldness') || lower.includes('dandruff') || lower.includes('prp')) {
+    chosen = pickFrom(VERIFIED_IMAGES.hair, topic, usedImages);
   } else {
-    chosen = pickFrom(VERIFIED_IMAGES.general, topic);
+    const skinAll = [
+      ...VERIFIED_IMAGES.sunscreen,
+      ...VERIFIED_IMAGES.retinoidPigment,
+      ...VERIFIED_IMAGES.clinicAcne,
+      ...VERIFIED_IMAGES.general
+    ];
+    let subPool = VERIFIED_IMAGES.general;
+    if (lower.includes('sunscreen') || lower.includes('spf') || lower.includes('uv') || lower.includes('filter')) {
+      subPool = VERIFIED_IMAGES.sunscreen;
+    } else if (lower.includes('retinol') || lower.includes('retinal') || lower.includes('pigmentation') || lower.includes('melasma') || lower.includes('dark spot') || lower.includes('lipid') || lower.includes('ceramide')) {
+      subPool = VERIFIED_IMAGES.retinoidPigment;
+    } else if (lower.includes('acne') || lower.includes('pimple') || lower.includes('peel') || lower.includes('hydrafacial') || lower.includes('laser') || lower.includes('microneedling') || lower.includes('exosome') || lower.includes('clinic')) {
+      subPool = VERIFIED_IMAGES.clinicAcne;
+    }
+    const usedSet = new Set((usedImages || []).map(normalizeImgKey).filter(Boolean));
+    const subFresh = subPool.filter(item => !usedSet.has(normalizeImgKey(item.url)));
+    chosen = subFresh.length > 0 ? pickFrom(subFresh, topic, usedImages) : pickFrom(skinAll, topic, usedImages);
   }
 
   return {
@@ -213,7 +259,7 @@ function buildInternalLinksSection(internalLinks = [], currentSlug = '') {
 /**
  * Built-In Dermatology Knowledge Engine (1,250+ words, Rank Math 90+ Score Ready)
  */
-function generateBuiltinArticle(topicItem, internalLinks = []) {
+function generateBuiltinArticle(topicItem, internalLinks = [], usedImages = []) {
   const { topic, category, keywords, focusKeyword: explicitFk } = topicItem;
   const focusKeyword = (explicitFk || (keywords && keywords[0]) || topic.split(':')[0]).trim();
   const secondaryKws = (keywords || [])
@@ -228,7 +274,7 @@ function generateBuiltinArticle(topicItem, internalLinks = []) {
   const seoTitle = buildSeoTitle(focusKeyword, topic);
   const articleTitle = topic.includes(':') ? topic : `${topic}: Complete 2026 Clinical Guide`;
   const seoDescription = buildMetaDescription(focusKeyword, isHair);
-  const imageInfo = getEditorialImage(topic, category, focusKeyword);
+  const imageInfo = getEditorialImage(topic, category, focusKeyword, usedImages);
   const internalLinksHtml = buildInternalLinksSection(internalLinks, slug);
 
   const localKw = secondaryKws.find(k => /chennai|omr|padur|near me/i.test(k)) ||
@@ -561,9 +607,64 @@ async function generateOpenAiArticle(topicItem, apiKey, internalLinks = []) {
 }
 
 /**
+ * Load pre-written unique human-crafted articles if present for a scheduled topic
+ */
+function findBespokeArticle(topicItem) {
+  try {
+    const upcoming = require('./articles-data/upcoming-hair-articles');
+    const fk = (topicItem.focusKeyword || (topicItem.keywords && topicItem.keywords[0]) || '').toLowerCase().trim();
+    const topicLower = String(topicItem.topic || '').toLowerCase();
+    return upcoming.find(item =>
+      (fk && item.focusKeyword.toLowerCase() === fk) ||
+      topicLower.includes(item.focusKeyword.toLowerCase())
+    ) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Main generator entry point
  */
-async function generateArticle(topicItem, aiConfig = {}, internalLinks = []) {
+async function generateArticle(topicItem, aiConfig = {}, internalLinks = [], usedImages = []) {
+  const bespoke = findBespokeArticle(topicItem);
+  if (bespoke) {
+    console.log(`Using unique bespoke dermatologist-written article for "${bespoke.focusKeyword}"...`);
+    const internalLinksHtml = buildInternalLinksSection(internalLinks, bespoke.slug);
+    const bodyHtml = `${bespoke.body
+      .replace(/\{\{IMAGE_URL\}\}/g, bespoke.image)
+      .replace(/\{\{IMAGE_ALT\}\}/g, bespoke.imageAlt)
+      .replace(/\{\{SEO_TITLE\}\}/g, bespoke.seoTitle)}\n${internalLinksHtml}`;
+    const scoreMetrics = calculateRankMathScore({
+      content: bodyHtml,
+      seoTitle: bespoke.seoTitle,
+      seoDescription: bespoke.seoDescription,
+      slug: bespoke.slug,
+      focusKeyword: bespoke.focusKeyword,
+      imageAlt: bespoke.imageAlt
+    });
+    return {
+      title: bespoke.title,
+      slug: bespoke.slug,
+      content: bodyHtml,
+      excerpt: bespoke.seoDescription,
+      category: bespoke.category,
+      tags: bespoke.keywords || [bespoke.focusKeyword],
+      imageUrl: bespoke.image,
+      imageAlt: bespoke.imageAlt,
+      seo: {
+        focusKeywords: bespoke.keywords.slice(0, 5),
+        seoTitle: bespoke.seoTitle,
+        seoDescription: bespoke.seoDescription,
+        seoScore: scoreMetrics.score,
+        richSnippet: 'article',
+        articleType: 'BlogPosting',
+        robots: ['index'],
+        metrics: scoreMetrics
+      }
+    };
+  }
+
   const provider = (aiConfig.provider || 'builtin').toLowerCase();
 
   if (provider === 'gemini' && aiConfig.geminiApiKey) {
@@ -585,7 +686,7 @@ async function generateArticle(topicItem, aiConfig = {}, internalLinks = []) {
   }
 
   console.log('Generating Rank Math SEO-optimized 1,250+ word article...');
-  return generateBuiltinArticle(topicItem, internalLinks);
+  return generateBuiltinArticle(topicItem, internalLinks, usedImages);
 }
 
 module.exports = {
