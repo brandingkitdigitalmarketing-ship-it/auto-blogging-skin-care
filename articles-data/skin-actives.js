@@ -499,7 +499,7 @@ module.exports = [
 </ul>
 
 <h2>2. The Dehydration Paradox in Air-Conditioned Rooms</h2>
-<p>Hyaluronic acid is a pure humectant—it does not magically generate water; it simply attracts water from whichever environment holds more moisture. In humid coastal Chennai weather (70%–80% relative humidity), a <strong>Hyaluronic Acid Serum</strong> draws atmospheric humidity effortlessly onto your skin. Step into a dry 20°C air-conditioned office or bedroom (<35% humidity) without sealing your serum under a cream, and that exact same molecule pulls moisture <em>upward</em> out of your deeper dermis, evaporating it into dry room air and leaving skin parched.</p>
+<p>Hyaluronic acid is a pure humectant—it does not magically generate water; it simply attracts water from whichever environment holds more moisture. In humid coastal Chennai weather (70%–80% relative humidity), a <strong>Hyaluronic Acid Serum</strong> draws atmospheric humidity effortlessly onto your skin. Step into a dry 20°C air-conditioned office or bedroom (under 35% humidity) without sealing your serum under a cream, and that exact same molecule pulls moisture <em>upward</em> out of your deeper dermis, evaporating it into dry room air and leaving skin parched.</p>
 
 <table style="width:100%; border-collapse: collapse; margin: 24px 0; border: 1px solid #cbd5e1;">
   <thead>
